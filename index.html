@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   -webkit-mask:linear-gradient(#0000,#000 9%);mask:linear-gradient(#0000,#000 9%)}
 .film video,.film img{display:block;width:100%;height:100%;object-fit:cover}
 .film img{position:absolute;inset:0;opacity:0}   /* stills over the footage: the envelope closed, and fully open */
-#closed{opacity:1}#wide.in{opacity:1;transition:opacity .5s}
+#closed{opacity:1}#wide.shown{opacity:1;transition:opacity .5s}
 .away .film,.away .greeting-slide{transform:translateY(104%);transition:transform 2s cubic-bezier(.5,0,.8,.6)}
 .greeting-slide{position:absolute;inset:0;pointer-events:none}
 @media(min-aspect-ratio:9/16){.stage .beam{left:-100%;width:300%}.film video,.film img{-webkit-mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}}
@@ -178,7 +178,7 @@ function watch(id,stuck){      // follows the footage frame by frame; calls stuc
   const tick=t=>{
     if(!on())return;
     if(mine==='opening'&&t>=HOLD){greet();return}
-    if(mine==='leaving'){if(t>HOLD+.03)wide.classList.remove('in');track(t);if(t>=GLOBE){rise();return}}
+    if(mine==='leaving'){if(t>HOLD+.03)wide.classList.remove('shown');track(t);if(t>=GLOBE){rise();return}}
     next(tick);
   };
   next(tick);
@@ -200,7 +200,7 @@ function still(){              // open without the footage
 function greet(){
   if(step!=='opening')return;
   step='reading';film.pause();
-  wide.classList.add('in');closed.style.opacity=0;      // the open envelope, exactly as the footage leaves it
+  wide.classList.add('shown');closed.style.opacity=0;      // the open envelope, exactly as the footage leaves it
   if(filmWorks&&Math.abs(film.currentTime-HOLD)>.06)film.currentTime=HOLD;
   track(HOLD);stage.classList.add('show');later(leave,READ);
 }
@@ -213,7 +213,7 @@ function leave(){
 }
 function slide(){              // carry the card away without the footage
   if(step!=='leaving'||stage.classList.contains('away'))return;
-  film.pause();wide.classList.add('in');track(HOLD);stage.classList.add('away');later(rise,1.7);
+  film.pause();wide.classList.add('shown');track(HOLD);stage.classList.add('away');later(rise,1.7);
 }
 function rise(){
   if(step!=='leaving'&&step!=='reading')return;
@@ -223,7 +223,7 @@ function rise(){
 }
 function reset(){
   run++;step='closed';clearTimeout(timer);cancelAnimationFrame(raf);endLight();
-  film.pause();if(filmReady)film.currentTime=0;track(0);wide.classList.remove('in');closed.style.opacity=1;
+  film.pause();if(filmReady)film.currentTime=0;track(0);wide.classList.remove('shown');closed.style.opacity=1;
   greeting.style.visibility='';wish.classList.remove('up');stage.classList.remove('gone','show','opened','away');$('open').focus({preventScroll:true});
 }
 $('open').onclick=openCard;
