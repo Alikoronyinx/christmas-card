@@ -60,8 +60,10 @@ The envelope's blue, the AO initials and the name on the globe are part of the i
 ```
 index.html               The whole card: page, styles and script
 assets/
-  envelope-blue.mp4      Envelope opening
+  unfold.mp4             Envelope unfolding
+  unfold.jpg             First frame of that video
   envelope-blue.jpg      Closed envelope, shown first
+  open.jpg               Open envelope, used if the video cannot play
   backdrop-blue.jpg      Paper background around the envelope
   flap.webp              Envelope flap
   inside.webp            Envelope with the flap raised
@@ -77,7 +79,7 @@ assets/
 ## Good to know
 
 - **Reduced motion:** if a device is set to reduce motion, the card skips the light and envelope animation and goes straight to the greeting.
-- **Slow connections:** if the light artwork has not loaded when someone taps, the envelope opens without it.
+- **Slow connections:** if the video is still loading when someone taps, the seal keeps glowing for up to 7 seconds. If the video never loads, or the phone will not play it, the card opens with still images instead.
 - **Privacy:** the card has no analytics and sets no cookies. It remembers only the music on/off choice, in the visitor's own browser. Fonts load from Google Fonts.
 
 ## Credits

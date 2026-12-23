@@ -24,7 +24,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .film{position:absolute;inset:0;transition:opacity .9s;
   -webkit-mask:linear-gradient(#0000,#000 9%);mask:linear-gradient(#0000,#000 9%)}
 .film video,.film img{display:block;width:100%;height:100%;object-fit:cover}
-.film img{position:absolute;inset:0;opacity:0}   /* the closed envelope, shown while the footage waits on a later frame */
+.film img{position:absolute;inset:0;opacity:0}   /* stills over the footage: the envelope closed, and fully open */
+#closed{opacity:1}#wide.in{opacity:1;transition:opacity .5s}
+.away .film,.away .greeting-slide{transform:translateY(104%);transition:transform 2s cubic-bezier(.5,0,.8,.6)}
+.greeting-slide{position:absolute;inset:0;pointer-events:none}
 @media(min-aspect-ratio:9/16){.stage .beam{left:-100%;width:300%}.film video,.film img{-webkit-mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}}
 .gone .film{opacity:0}
 
@@ -65,7 +68,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* Snow globe and message */
 .wish{position:fixed;inset:0;overflow:hidden auto;overflow-anchor:none;visibility:hidden}
 .wish.up{visibility:visible}
-.in{min-height:100%;overflow:clip;display:grid;justify-items:center;align-content:center;gap:clamp(14px,2.4svh,26px);padding:clamp(14px,2.4svh,40px) 24px 16px}
+.in{min-height:100%;overflow:hidden;overflow:clip;display:grid;justify-items:center;align-content:center;gap:clamp(14px,2.4svh,26px);padding:clamp(14px,2.4svh,40px) 24px 16px}
 .globe{position:relative;height:clamp(290px,41svh,520px);aspect-ratio:680/1060;transform:translateY(105vh)}
 .up .globe{transform:none;transition:transform 2.6s cubic-bezier(.16,.8,.24,1)}
 .globe::before{content:"";position:absolute;left:-45%;right:-45%;bottom:-9%;height:30%;background:radial-gradient(closest-side,#f0a63c8c,#c9702b40 45%,#0000)}
@@ -95,11 +98,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 </head>
 <body>
 <main>
-  <audio id="music" src="assets/silent-night.mp3" loop preload="auto"></audio>
+  <audio id="music" src="assets/silent-night.mp3" loop preload="none"></audio>
   <button class="sound" id="sound" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><ellipse cx="6.5" cy="17.5" rx="2.5" ry="2"/><ellipse cx="16.5" cy="15.5" rx="2.5" ry="2"/><path class="off" d="M3.5 3.5l17 17"/></svg></button>
   <div class="stage" id="stage">
     <img class="backdrop" src="assets/backdrop-blue.jpg" alt="">
-    <div class="film"><video id="film" src="assets/envelope-blue.mp4" poster="assets/envelope-blue.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video><img id="closed" src="assets/envelope-blue.jpg" alt=""></div>
+    <div class="film"><video id="film" poster="assets/unfold.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video><img id="wide" src="assets/open.jpg" alt=""><img id="closed" src="assets/envelope-blue.jpg" alt=""></div>
     <div class="inside" id="inside" aria-hidden="true"><img src="assets/inside.webp" alt=""></div>
     <canvas class="beam" id="behind" aria-hidden="true"></canvas>
     <div class="lift" id="lift" aria-hidden="true">
@@ -108,7 +111,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     </div>
     <img class="seal" id="wax" src="assets/seal.webp" alt="" aria-hidden="true">
     <canvas class="beam" id="front" aria-hidden="true"></canvas>
-    <div class="pin" id="pin"><h1 class="greeting" id="greeting"><span>Merry Christmas</span><span class="and">and</span><span>Happy New Year</span></h1></div>
+    <div class="greeting-slide"><div class="pin" id="pin"><h1 class="greeting" id="greeting"><span>Merry Christmas</span><span class="and">and</span><span>Happy New Year</span></h1></div></div>
     <button class="open" id="open" aria-label="Open the envelope"><i></i></button>
     <p class="hint">Tap the seal to open</p>
   </div>
@@ -137,10 +140,10 @@ const stage=$('stage'),film=$('film'),pin=$('pin'),greeting=$('greeting'),wish=$
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- Timing (seconds). Change READ to leave the greeting up for longer or shorter.
-const HOLD=2.6, READ=5.2, GLOBE=4.25;
+const HOLD=1.684, READ=5.2, GLOBE=3.334, PATIENCE=7;   // HOLD, GLOBE: moments in the footage; PATIENCE: longest wait for it to load
 
 // Card corners in the footage (tl, tr, br, bl in 576x1024 pixels), one row per frame from frame FIRST at 24fps.
-const FIRST=63, QUADS=[[82,348,495,348,493,687,80,685],[82,349,495,349,493,687,80,687],[82,351,495,351,493,689,80,688],[82,354,495,353,493,690,80,691],[82,357,495,355,493,693,80,693],[82,360,495,359,493,696,80,696],[82,365,495,363,494,699,80,700],[82,370,495,367,494,703,79,704],[83,375,495,373,494,708,79,709],[83,381,495,378,494,713,79,714],[83,388,495,385,494,719,79,720],[83,395,494,392,494,725,79,726],[83,403,494,400,494,732,79,732],[83,412,494,408,493,739,79,739],[83,421,494,417,493,747,78,747],[83,431,494,427,493,755,78,756],[83,441,494,437,492,764,78,764],[83,452,494,448,492,773,78,774],[83,463,494,459,492,784,78,784],[83,475,494,470,492,794,78,794],[83,487,494,482,492,805,78,805],[84,500,494,494,491,817,77,816],[84,513,494,507,491,829,77,828],[84,526,494,521,490,841,77,840],[84,541,494,535,490,854,76,852],[84,555,494,549,489,867,76,865],[85,570,493,564,488,880,75,878],[85,585,493,579,488,894,75,892],[85,601,493,594,487,908,74,905],[85,617,493,610,486,922,73,919],[85,633,493,626,485,937,72,933],[85,650,493,643,485,952,71,947],[85,666,493,660,484,966,70,963],[85,683,493,677,483,981,69,979],[85,701,493,695,481,997,68,997],[85,718,493,713,480,1013,66,1015],[85,736,493,732,479,1030,65,1034],[85,754,493,750,478,1048,64,1052],[85,772,493,769,478,1067,64,1070],[84,790,493,788,478,1086,64,1088],[84,809,493,807,479,1105,65,1107],[83,828,493,826,480,1124,66,1126],[82,847,492,845,481,1143,67,1145],[82,866,492,865,483,1163,70,1164],[81,885,491,885,484,1183,72,1183],[80,905,491,905,484,1203,75,1203],[79,925,490,925,484,1223,77,1223],[79,946,490,946,483,1244,78,1244],[78,966,489,966,482,1264,78,1264],[77,987,488,987,480,1285,77,1285],[76,1007,487,1007,479,1305,76,1305]];
+const FIRST=41, QUADS=[[82,348,495,348,493,687,80,685],[82,349,495,349,493,687,80,687],[82,351,495,351,493,689,80,688],[82,354,495,353,493,690,80,691],[82,357,495,355,493,693,80,693],[82,360,495,359,493,696,80,696],[82,365,495,363,494,699,80,700],[82,370,495,367,494,703,79,704],[83,375,495,373,494,708,79,709],[83,381,495,378,494,713,79,714],[83,388,495,385,494,719,79,720],[83,395,494,392,494,725,79,726],[83,403,494,400,494,732,79,732],[83,412,494,408,493,739,79,739],[83,421,494,417,493,747,78,747],[83,431,494,427,493,755,78,756],[83,441,494,437,492,764,78,764],[83,452,494,448,492,773,78,774],[83,463,494,459,492,784,78,784],[83,475,494,470,492,794,78,794],[83,487,494,482,492,805,78,805],[84,500,494,494,491,817,77,816],[84,513,494,507,491,829,77,828],[84,526,494,521,490,841,77,840],[84,541,494,535,490,854,76,852],[84,555,494,549,489,867,76,865],[85,570,493,564,488,880,75,878],[85,585,493,579,488,894,75,892],[85,601,493,594,487,908,74,905],[85,617,493,610,486,922,73,919],[85,633,493,626,485,937,72,933],[85,650,493,643,485,952,71,947],[85,666,493,660,484,966,70,963],[85,683,493,677,483,981,69,979],[85,701,493,695,481,997,68,997],[85,718,493,713,480,1013,66,1015],[85,736,493,732,479,1030,65,1034],[85,754,493,750,478,1048,64,1052],[85,772,493,769,478,1067,64,1070],[84,790,493,788,478,1086,64,1088],[84,809,493,807,479,1105,65,1107],[83,828,493,826,480,1124,66,1126],[82,847,492,845,481,1143,67,1145],[82,866,492,865,483,1163,70,1164],[81,885,491,885,484,1183,72,1183],[80,905,491,905,484,1203,75,1203],[79,925,490,925,484,1223,77,1223],[79,946,490,946,483,1244,78,1244],[78,966,489,966,482,1264,78,1264],[77,987,488,987,480,1285,77,1285],[76,1007,487,1007,479,1305,76,1305]];
 
 [...$('note').children].forEach((el,i)=>el.style.setProperty('--i',i));
 
@@ -160,22 +163,75 @@ const stageSize=new ResizeObserver(fit);stageSize.observe(stage);fit();track(0);
 
 let step='closed',timer=0,run=0;
 const later=(fn,s)=>{clearTimeout(timer);timer=setTimeout(fn,s*1000)};
+const wide=$('wide'),closed=$('closed');
 
-function watch(id){            // follows the footage frame by frame
+// Phones often will not load a video before it is played, so the footage is fetched whole up front.
+// Everything still works without it: a still of the open envelope stands in.
+let filmReady=false,filmWorks=false;
+fetch('assets/unfold.mp4').then(r=>{if(!r.ok)throw 0;return r.blob()})
+  .then(b=>{film.src=URL.createObjectURL(b.type?b:new Blob([b],{type:'video/mp4'}))},()=>{film.src='assets/unfold.mp4'})
+  .then(()=>{film.load();filmReady=true;music.preload='auto'});
+
+function watch(id,stuck){      // follows the footage frame by frame; calls stuck() if it stops moving
   const next=film.requestVideoFrameCallback?f=>film.requestVideoFrameCallback((_,m)=>f(m.mediaTime)):f=>requestAnimationFrame(()=>f(film.currentTime));
+  const mine=step,on=()=>id===run&&step===mine;
   const tick=t=>{
-    if(id!==run)return;
-    if(step==='opening'&&t>=HOLD){film.pause();greet();return}
-    if(step==='leaving'){track(t);if(t>=GLOBE){rise();return}}
+    if(!on())return;
+    if(mine==='opening'&&t>=HOLD){greet();return}
+    if(mine==='leaving'){if(t>HOLD+.03)wide.classList.remove('in');track(t);if(t>=GLOBE){rise();return}}
     next(tick);
   };
   next(tick);
-  const guard=()=>{if(id!==run||step!=='opening')return;if(film.currentTime>=HOLD)greet();else setTimeout(guard,30)};
+  let was=film.currentTime,idle=0;
+  const guard=()=>{
+    if(!on())return;
+    const t=film.currentTime;
+    if(mine==='opening'&&t>=HOLD){greet();return}
+    if(mine==='leaving'&&(film.ended||t>=GLOBE)){rise();return}
+    if(document.hidden||t!==was)idle=0;else if(++idle>20){stuck();return}
+    was=t;setTimeout(guard,50);
+  };
   guard();
 }
+function still(){              // open without the footage
+  if(step!=='opening')return;
+  filmWorks=false;film.pause();greet();
+}
+function greet(){
+  if(step!=='opening')return;
+  step='reading';film.pause();
+  wide.classList.add('in');closed.style.opacity=0;      // the open envelope, exactly as the footage leaves it
+  if(filmWorks&&Math.abs(film.currentTime-HOLD)>.06)film.currentTime=HOLD;
+  track(HOLD);stage.classList.add('show');later(leave,READ);
+}
+function leave(){
+  if(step!=='reading')return;
+  if(calm){rise();return}
+  step='leaving';
+  if(!filmWorks){slide();return}
+  watch(run,slide);film.play().catch(slide);
+}
+function slide(){              // carry the card away without the footage
+  if(step!=='leaving'||stage.classList.contains('away'))return;
+  film.pause();wide.classList.add('in');track(HOLD);stage.classList.add('away');later(rise,1.7);
+}
+function rise(){
+  if(step!=='leaving'&&step!=='reading')return;
+  step='globe';clearTimeout(timer);
+  stage.classList.add('gone');stage.classList.remove('show');greeting.style.visibility='hidden';
+  wish.classList.add('up');wish.scrollTop=0;stir(1);fall();
+}
+function reset(){
+  run++;step='closed';clearTimeout(timer);cancelAnimationFrame(raf);endLight();
+  film.pause();if(filmReady)film.currentTime=0;track(0);wide.classList.remove('in');closed.style.opacity=1;
+  greeting.style.visibility='';wish.classList.remove('up');stage.classList.remove('gone','show','opened','away');$('open').focus({preventScroll:true});
+}
+$('open').onclick=openCard;
+$('again').onclick=reset;
+
 // ---- Opening light. Times in seconds from the tap; all positions in the footage's 576x1024 units.
 // GLOW sets how bright the light is overall: 1 as designed, lower for dimmer.
-const LIGHT={glow:[0,1.1],wave:[.75,2.6],lift:[2.1,4.6],swap:4.6,play:4.85,drift:[4.5,6.6],end:11}, GLOW=1, UNFOLD=.935;
+const LIGHT={glow:[0,1.1],wave:[.75,2.6],lift:[2.1,4.6],swap:4.6,play:4.85,drift:[4.5,6.6],end:11}, GLOW=1;
 const art={};for(const n of['ao-glow.webp','ao-rays.webp','flake.webp','pattern.svg']){const i=new Image;i.src='assets/'+n;art[n.split('.')[0]]=i}
 const lift=$('lift'),inside=$('inside'),flap=$('flap'),rim=$('rim'),back=$('behind').getContext('2d'),front=$('front').getContext('2d');
 const wave=document.createElement('canvas').getContext('2d');
@@ -212,9 +268,9 @@ const snowfall=Array.from({length:90},(_,i)=>{
   return{a,r,out:40+Math.random()*120,born:3.5+r/190*.9+Math.random()*1.2,life:2.6+Math.random()*2.6,fall:14+Math.random()*20,size:3+Math.random()*6,p:Math.random()*6.28};
 });
 
-function paint(t,k){
+function paint(t,k,clock){
   const L=LIGHT,glow=ease(...L.glow,t),up=ease(...L.lift,t),drift=ease(...L.drift,t);
-  const breath=1+.04*Math.sin(t*2.6);
+  const breath=1+.05*Math.sin(clock*2.6);
   flap.style.transform=`rotateX(${(up*88).toFixed(3)}deg)`;
   rim.style.opacity=.6*ease(L.lift[0]+.1,L.lift[0]+1.3,t)*(1-ease(4.1,4.6,t));
 
@@ -250,8 +306,8 @@ function paint(t,k){
   }
   front.globalAlpha=1;
 }
-const showLift=t=>{const out=1-ease(LIGHT.swap,LIGHT.play,t);lift.style.opacity=t<LIGHT.swap?ease(1.5,1.85,t):0;$('wax').style.opacity=t>1.4?out:0;inside.style.opacity=ease(1.85,2.1,t)*out;if(t>1)$('closed').style.opacity=out};
-function endLight(){$('closed').style.opacity=0;cancelAnimationFrame(beam);showLift(0);back.clearRect(-side,-410,576+side*2,1434);front.clearRect(-side,-410,576+side*2,1434)}
+const showLift=t=>{const out=1-ease(LIGHT.swap,LIGHT.play,t);lift.style.opacity=t<LIGHT.swap?ease(1.5,1.85,t):0;$('wax').style.opacity=t>1.4?out:0;inside.style.opacity=ease(1.85,2.1,t)*out;closed.style.opacity=t<LIGHT.swap?1:step==='reading'?0:out};
+function endLight(){cancelAnimationFrame(beam);lift.style.opacity=inside.style.opacity=$('wax').style.opacity=0;back.clearRect(-side,-410,576+side*2,1434);front.clearRect(-side,-410,576+side*2,1434)}
 
 // ---- Music: starts with the tap, fades in, and rests while the page is out of sight
 const music=$('music'),sound=$('sound'),VOLUME=.7;
@@ -271,55 +327,28 @@ document.addEventListener('visibilitychange',()=>{if(sound.classList.contains('o
 function openCard(){
   if(step!=='closed')return;
   sound.classList.add('on');playMusic();
-  const id=++run;stage.classList.add('opened');
+  const id=++run;stage.classList.add('opened');filmWorks=false;
   if(calm){step='opening';still();return}
-  if(!ready()){step='opening';unfold(id);return}      // light not loaded yet: open the plain way
-  step='lighting';$('closed').style.opacity=1;
-  // start the footage inside the tap, which some phones insist on, then park it where the envelope unfolds
-  film.play().then(()=>{if(id===run&&step==='lighting'){film.pause();film.currentTime=UNFOLD}}).catch(()=>{});
-  const k=sizeLight();let t0=0;
+  step='lighting';
+  // play and park the footage inside the tap itself, which is when phones allow it
+  if(filmReady)film.play().then(()=>{if(id===run&&step==='lighting'){film.pause();film.currentTime=0}}).catch(()=>{});
+  let k=0,t=0,last=0,waited=0;
   const frame=now=>{
     if(id!==run)return;
-    t0=t0||now;const t=(now-t0)/1000;
-    paint(t,k);
-    showLift(t);
-    if(step==='lighting'&&t>=LIGHT.play){step='opening';unfold(id)}
+    const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
+    if(!ready()&&waited<PATIENCE){waited+=dt;beam=requestAnimationFrame(frame);return}      // artwork still arriving
+    if(!ready()){step='opening';still();return}
+    k=k||sizeLight();
+    if(t>=1.9&&t+dt<2.1+dt&&!filmReady&&waited<PATIENCE)waited+=dt;else t+=dt;               // hold on the glow until the footage is here
+    paint(t,k,now/1000);showLift(t);
+    if(step==='lighting'&&t>=LIGHT.play){
+      step='opening';
+      if(filmReady){filmWorks=true;watch(id,still);film.play().catch(still)}else still();
+    }
     if(t<LIGHT.end)beam=requestAnimationFrame(frame);else endLight();
   };
   beam=requestAnimationFrame(frame);
 }
-function unfold(id){
-  watch(id);
-  film.play().catch(still);
-  later(()=>{if(id===run&&step==='opening')still()},9);   // if the footage cannot play, the card still opens
-}
-function still(){
-  if(step!=='opening')return;
-  film.pause();film.currentTime=2.5;greet();
-}
-function greet(){
-  if(step!=='opening')return;
-  step='reading';film.pause();
-  if(film.currentTime>HOLD+.08)film.currentTime=HOLD;   // a busy phone can pause late: go back to where the card lies still
-  track(HOLD);stage.classList.add('show');later(leave,READ)}
-function leave(){
-  if(step!=='reading')return;
-  if(calm){rise();return}
-  step='leaving';watch(run);film.play().catch(rise);later(rise,5);
-}
-function rise(){
-  if(step!=='leaving'&&step!=='reading')return;
-  step='globe';clearTimeout(timer);
-  stage.classList.add('gone');stage.classList.remove('show');greeting.style.visibility='hidden';
-  wish.classList.add('up');wish.scrollTop=0;stir(1);fall();
-}
-function reset(){
-  run++;step='closed';clearTimeout(timer);cancelAnimationFrame(raf);endLight();
-  film.pause();film.currentTime=0;track(0);
-  greeting.style.visibility='';wish.classList.remove('up');stage.classList.remove('gone','show','opened');$('open').focus({preventScroll:true});
-}
-$('open').onclick=openCard;
-$('again').onclick=reset;
 
 // ---- Snow inside the glass, in the globe picture's own 680x1060 units
 const cx=338,cy=448,R=312,FLOOR=640,g=snow.getContext('2d');
